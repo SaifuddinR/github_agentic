@@ -4,6 +4,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 
 ## Unreleased
 
+- A new implementer agent follows approved issue plans when making changes.
 - `incidentdesk --version` prints the installed IncidentDesk version.
 
 ## 1.4.0
