@@ -1,4 +1,4 @@
 # instructions for Copilot in Incidentdesk
 
-- Every change that users can notice adds one line to CHANGELOG.MD
+- Every change that users can notice adds one line to CHANGELOG.md
   under "## Unreleased ", in plain words for on-call engineers.
