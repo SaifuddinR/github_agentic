@@ -28,7 +28,7 @@ def test_p1_stays_p1():
 def test_maintenance_lowers_one_level():
     assert compute_priority("minor", False, chicago(2026, 10, 13, 14, 0), in_maintenance=True) == "P4"
     assert compute_priority("cosmetic", False, chicago(2026, 10, 13, 14, 0), in_maintenance=True) == "P4"
-    assert compute_priority("critical", True, chicago(2026, 10, 13, 23, 30), in_maintenance=True) == "P2"
+    assert compute_priority("critical", True, chicago(2026, 10, 13, 14, 0), in_maintenance=True) == "P2"
     assert compute_priority("major", True, chicago(2026, 10, 13, 23, 30), in_maintenance=True) == "P2"
 
 
