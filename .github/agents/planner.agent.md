@@ -1,3 +1,6 @@
+---
+name: planner
+description: Writes a structured plan for one issue into docs/plans/<issue number>.md. It plans; it does not change code.
 tools: ["read", "search", "edit", "incidentdesk/list_postmortems", "incidentdesk/get_postmortem"]
 mcp-servers:
   incidentdesk:
