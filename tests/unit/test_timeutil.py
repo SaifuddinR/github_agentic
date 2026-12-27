@@ -65,6 +65,14 @@ def test_to_local_normalizes_nonexistent_local_time():
     assert normalized.astimezone(pytz.utc) == timeutil.parse_utc("2026-03-08T08:30:00Z")
 
 
+def test_to_local_uses_existing_casablanca_offset(monkeypatch):
+    monkeypatch.setenv("INCIDENTDESK_TIMEZONE", "Africa/Casablanca")
+    settings.cache_clear()
+    local = timeutil.to_local(timeutil.parse_utc("2026-09-25T12:00:00Z"))
+    assert local.replace(tzinfo=None) == datetime(2026, 9, 25, 13)
+    assert local.utcoffset() == timedelta(hours=1)
+
+
 def test_business_hours():
     assert timeutil.is_business_hours(timeutil.local_datetime(2026, 10, 13, 9, 0))
     assert not timeutil.is_business_hours(timeutil.local_datetime(2026, 10, 13, 18, 0))
