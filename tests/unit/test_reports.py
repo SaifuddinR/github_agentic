@@ -1,6 +1,6 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
-import pytz
+import pytest
 
 from incidentdesk.reports.daily import daily_report, day_bounds
 from incidentdesk.reports.mttr import mttr_by_service
@@ -11,7 +11,26 @@ from tests.conftest import chicago, make_incident
 def test_a_local_day_is_25_hours_when_clocks_go_back():
     start, end = day_bounds(date(2026, 11, 1))
     assert end - start == timedelta(hours=25)
-    assert start.tzinfo == pytz.utc
+    assert start.tzinfo == timezone.utc
+
+
+@pytest.mark.parametrize(
+    "day,start_utc,end_utc,duration",
+    [
+        (date(2026, 3, 8), datetime(2026, 3, 8, 6, tzinfo=timezone.utc),
+         datetime(2026, 3, 9, 5, tzinfo=timezone.utc), timedelta(hours=23)),
+        (date(2026, 11, 1), datetime(2026, 11, 1, 5, tzinfo=timezone.utc),
+         datetime(2026, 11, 2, 6, tzinfo=timezone.utc), timedelta(hours=25)),
+    ],
+)
+def test_day_report_bounds_and_membership_across_dst(day, start_utc, end_utc, duration):
+    start, end = day_bounds(day)
+    assert start == start_utc and end == end_utc
+    assert end - start == duration
+    at_start = make_incident(key="INC-start", opened_at=start)
+    before_end = make_incident(key="INC-before-end", opened_at=end - timedelta(seconds=1))
+    at_end = make_incident(key="INC-end", opened_at=end)
+    assert daily_report([at_start, before_end, at_end], day)["opened"] == 2
 
 
 def test_daily_report_counts_by_local_day():
@@ -21,9 +40,15 @@ def test_daily_report_counts_by_local_day():
     assert report["opened"] == 1 and report["by_priority"] == {"P2": 1}
 
 
+def test_daily_report_treats_naive_database_timestamps_as_utc():
+    incident = make_incident(opened_at=datetime(2026, 3, 8, 6, 0))
+    assert daily_report([incident], date(2026, 3, 8))["opened"] == 1
+
+
 def test_weekly_report_runs_monday_to_sunday():
     report = weekly_report([make_incident(opened_at=chicago(2026, 10, 18, 22, 0))], date(2026, 10, 14))
     assert report["week"] == "2026-10-12..2026-10-18" and report["opened"] == 1
+    assert report["timezone"] == "America/Chicago"
 
 
 def test_mttr_leaves_out_waiting_time():

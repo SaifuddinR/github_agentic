@@ -4,6 +4,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 
 ## Unreleased
 
+- Time zone conversions now follow the host's IANA timezone data.
 - Customer-facing incidents now receive one priority level higher at any hour.
 - Critical customer-facing incidents during maintenance now receive priority P2.
 - A new implementer agent follows approved issue plans when making changes.

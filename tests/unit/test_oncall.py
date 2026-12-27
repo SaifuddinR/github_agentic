@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-import pytz
+import pytest
 
 from incidentdesk.oncall.handoff import handoff_note
 from incidentdesk.oncall.rotation import shifts
@@ -15,16 +16,37 @@ def test_handoff_happens_monday_at_ten_local():
 
 
 def test_each_rotation_uses_its_own_time_zone():
-    lisbon = pytz.timezone("Europe/Lisbon")
-    at = lisbon.localize(datetime(2026, 10, 12, 10, 30))
-    assert on_call("emea", at) != on_call("emea", lisbon.localize(datetime(2026, 10, 12, 9, 30)))
+    lisbon = ZoneInfo("Europe/Lisbon")
+    at = datetime(2026, 10, 12, 10, 30, tzinfo=lisbon)
+    assert on_call("emea", at) != on_call("emea", datetime(2026, 10, 12, 9, 30, tzinfo=lisbon))
 
 
 def test_shift_table_keeps_ten_oclock_across_daylight_saving():
     table = shifts("amer", chicago(2026, 10, 27, 12, 0), weeks=2)
-    tz = pytz.timezone("America/Chicago")
+    tz = ZoneInfo("America/Chicago")
     assert [s.starts_at.astimezone(tz).hour for s in table] == [10, 10]
     assert table[0].ends_at == table[1].starts_at
+
+
+@pytest.mark.parametrize(
+    "start_day,first_start,first_end,elapsed",
+    [
+        (datetime(2026, 3, 3, 12), "2026-03-02T16:00:00Z", "2026-03-09T15:00:00Z",
+         timedelta(days=6, hours=23)),
+        (datetime(2026, 10, 27, 12), "2026-10-26T15:00:00Z", "2026-11-02T16:00:00Z",
+         timedelta(days=7, hours=1)),
+    ],
+)
+def test_shifts_keep_wall_handoff_and_elapsed_duration_across_dst(start_day, first_start, first_end, elapsed):
+    tz = ZoneInfo("America/Chicago")
+    table = shifts("amer", start_day.replace(tzinfo=tz), weeks=2)
+    start = datetime.fromisoformat(first_start.replace("Z", "+00:00")).astimezone(timezone.utc)
+    end = datetime.fromisoformat(first_end.replace("Z", "+00:00")).astimezone(timezone.utc)
+    assert table[0].starts_at.astimezone(timezone.utc) == start
+    assert table[0].ends_at.astimezone(timezone.utc) == end
+    assert table[0].ends_at.astimezone(timezone.utc) - table[0].starts_at.astimezone(timezone.utc) == elapsed
+    assert table[0].starts_at.hour == table[0].ends_at.hour == 10
+    assert table[0].ends_at.astimezone(timezone.utc) == table[1].starts_at.astimezone(timezone.utc)
 
 
 def test_handoff_note_says_when_there_are_no_open_incidents():

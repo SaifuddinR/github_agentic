@@ -1,9 +1,8 @@
 """On-call rotations. Each rotation hands over every Monday at 10:00 in its own time zone."""
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
-
-import pytz
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 
 @dataclass(frozen=True)
@@ -25,12 +24,12 @@ HANDOFF_TIME = time(10, 0)
 
 def handoff_before(rotation: Rotation, at: datetime) -> datetime:
     """The last handoff of this rotation at or before `at`."""
-    tz = pytz.timezone(rotation.timezone)
+    tz = ZoneInfo(rotation.timezone)
     local = at.astimezone(tz)
     monday = local.date() - timedelta(days=local.weekday())
-    handoff = tz.localize(datetime.combine(monday, HANDOFF_TIME))
-    if handoff > local:
-        handoff = tz.localize(datetime.combine(monday - timedelta(days=7), HANDOFF_TIME))
+    handoff = datetime.combine(monday, HANDOFF_TIME).replace(tzinfo=tz)
+    if handoff.astimezone(timezone.utc) > local.astimezone(timezone.utc):
+        handoff = datetime.combine(monday - timedelta(days=7), HANDOFF_TIME).replace(tzinfo=tz)
     return handoff
 
 
