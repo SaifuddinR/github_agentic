@@ -1,6 +1,7 @@
 from datetime import datetime
 
 import pytz
+import pytest
 
 from incidentdesk.notify.chat import opened_message
 from incidentdesk.notify.digest import next_digest_at
@@ -22,3 +23,18 @@ def test_digest_goes_out_at_eight_in_the_recipient_time_zone():
     singapore = pytz.timezone("Asia/Singapore")
     at = next_digest_at("Asia/Singapore", chicago(2026, 10, 13, 14, 0))
     assert at == singapore.localize(datetime(2026, 10, 14, 8, 0))
+
+
+@pytest.mark.parametrize(
+    "day,expected",
+    [
+        (datetime(2026, 3, 8, 7), "2026-03-08T13:00:00Z"),
+        (datetime(2026, 11, 1, 7), "2026-11-01T14:00:00Z"),
+    ],
+)
+def test_digest_scheduling_preserves_local_eight_across_dst(day, expected):
+    tz = pytz.timezone("America/Chicago")
+    at = next_digest_at("America/Chicago", tz.localize(day))
+    expected_utc = datetime.fromisoformat(expected.replace("Z", "+00:00"))
+    assert at.hour == 8
+    assert at.astimezone(pytz.utc) == expected_utc

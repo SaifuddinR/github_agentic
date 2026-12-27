@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytz
+import pytest
 
 from incidentdesk.maintenance.windows import in_maintenance, weekly_window
 from incidentdesk.models import MaintenanceWindow
@@ -15,6 +16,30 @@ def test_weekly_window_is_sunday_two_to_four_local():
 def test_inside_the_weekly_window():
     assert in_maintenance(1, chicago(2026, 10, 11, 3, 0), [])
     assert not in_maintenance(1, chicago(2026, 10, 11, 4, 0), [])
+
+
+@pytest.mark.parametrize(
+    "day,start_utc,end_utc,middle_utc",
+    [
+        (datetime(2026, 3, 8, 12), "2026-03-08T08:00:00Z", "2026-03-08T10:00:00Z",
+         "2026-03-08T09:30:00Z"),
+        (datetime(2026, 11, 1, 12), "2026-11-01T08:00:00Z", "2026-11-01T10:00:00Z",
+         "2026-11-01T09:30:00Z"),
+    ],
+)
+def test_weekly_window_preserves_transition_instants_and_membership(day, start_utc, end_utc, middle_utc):
+    tz = pytz.timezone("America/Chicago")
+    start, end = weekly_window(tz.localize(day))
+    utc = pytz.utc
+    expected_start = utc.localize(datetime.fromisoformat(start_utc.replace("Z", "+00:00")).replace(tzinfo=None))
+    expected_end = utc.localize(datetime.fromisoformat(end_utc.replace("Z", "+00:00")).replace(tzinfo=None))
+    middle = datetime.fromisoformat(middle_utc.replace("Z", "+00:00")).astimezone(utc)
+    assert start.astimezone(utc) == expected_start
+    assert end.astimezone(utc) == expected_end
+    assert end.astimezone(utc) - start.astimezone(utc) == timedelta(hours=2)
+    assert in_maintenance(1, expected_start, [])
+    assert in_maintenance(1, middle, [])
+    assert not in_maintenance(1, expected_end, [])
 
 
 def test_one_off_window_applies_only_to_its_service():

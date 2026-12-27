@@ -2,9 +2,10 @@ from datetime import datetime
 from email.message import Message
 
 import pytz
+import pytest
 
 from incidentdesk.ingest.dedupe import dedupe
-from incidentdesk.ingest.email_parser import from_email
+from incidentdesk.ingest.email_parser import from_email, reported_at
 from incidentdesk.ingest.webhook import from_monitoring
 
 PAYLOAD = {"labels": {"service": "checkout-api"}, "summary": " Checkout API: error rate above 5% ", "severity": "high",
@@ -26,6 +27,21 @@ def test_email_time_uses_the_customer_time_zone():
     draft = from_email(msg, "login-service")
     assert draft.title == "Login is down" and draft.severity == "critical"
     assert draft.opened_at == pytz.utc.localize(datetime(2026, 10, 14, 22, 30))
+
+
+@pytest.mark.parametrize(
+    "zone,wall,expected",
+    [
+        ("America/Chicago", "2026-03-08 02:30", datetime(2026, 3, 8, 8, 30, tzinfo=pytz.utc)),
+        ("America/Chicago", "2026-11-01 01:30", datetime(2026, 11, 1, 7, 30, tzinfo=pytz.utc)),
+        ("Europe/Dublin", "2026-10-25 01:30", datetime(2026, 10, 25, 0, 30, tzinfo=pytz.utc)),
+    ],
+)
+def test_email_wall_time_matches_pytz_transition_choice(zone, wall, expected):
+    msg = Message()
+    msg["Reported-Time"] = wall
+    msg["Reported-TZ"] = zone
+    assert reported_at(msg) == expected
 
 
 def test_repeated_alert_within_ten_minutes_is_a_duplicate():

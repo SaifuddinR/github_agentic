@@ -1,6 +1,7 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytz
+import pytest
 
 from incidentdesk.reports.daily import daily_report, day_bounds
 from incidentdesk.reports.mttr import mttr_by_service
@@ -14,6 +15,25 @@ def test_a_local_day_is_25_hours_when_clocks_go_back():
     assert start.tzinfo == pytz.utc
 
 
+@pytest.mark.parametrize(
+    "day,start_utc,end_utc,duration",
+    [
+        (date(2026, 3, 8), datetime(2026, 3, 8, 6, tzinfo=pytz.utc),
+         datetime(2026, 3, 9, 5, tzinfo=pytz.utc), timedelta(hours=23)),
+        (date(2026, 11, 1), datetime(2026, 11, 1, 5, tzinfo=pytz.utc),
+         datetime(2026, 11, 2, 6, tzinfo=pytz.utc), timedelta(hours=25)),
+    ],
+)
+def test_day_report_bounds_and_membership_across_dst(day, start_utc, end_utc, duration):
+    start, end = day_bounds(day)
+    assert start == start_utc and end == end_utc
+    assert end - start == duration
+    at_start = make_incident(key="INC-start", opened_at=start)
+    before_end = make_incident(key="INC-before-end", opened_at=end - timedelta(seconds=1))
+    at_end = make_incident(key="INC-end", opened_at=end)
+    assert daily_report([at_start, before_end, at_end], day)["opened"] == 2
+
+
 def test_daily_report_counts_by_local_day():
     late = make_incident(key="INC-1", opened_at=chicago(2026, 10, 13, 23, 30))
     early = make_incident(key="INC-2", opened_at=chicago(2026, 10, 14, 0, 30), priority="P3")
@@ -24,6 +44,7 @@ def test_daily_report_counts_by_local_day():
 def test_weekly_report_runs_monday_to_sunday():
     report = weekly_report([make_incident(opened_at=chicago(2026, 10, 18, 22, 0))], date(2026, 10, 14))
     assert report["week"] == "2026-10-12..2026-10-18" and report["opened"] == 1
+    assert report["timezone"] == "America/Chicago"
 
 
 def test_mttr_leaves_out_waiting_time():
