@@ -11,3 +11,7 @@ Supersedes the blocking decision above for this migration: session one proceeds 
 ## 24: Separate wall-clock schedules from elapsed-time arithmetic
 
 Session two reconstructs recurring handoffs and digest times from local calendar values so they remain at the configured wall-clock hour. Elapsed durations, report boundaries, and ordering are calculated or compared in UTC because `ZoneInfo` datetimes sharing one zone can compare or subtract by wall time across a DST fold. The spring maintenance window retains its baseline two-hour elapsed duration by advancing its start instant in UTC.
+
+## 24: Interpret naive database report timestamps as UTC
+
+Daily report boundaries are UTC-aware, while SQLite can return `DateTime(timezone=True)` values without `tzinfo`. Treat naive incident timestamps as UTC during report filtering, consistent with the repository's UTC storage convention, instead of failing an aware/naive comparison.
