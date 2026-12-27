@@ -5,7 +5,7 @@ import pytz
 from incidentdesk.oncall.handoff import handoff_note
 from incidentdesk.oncall.rotation import shifts
 from incidentdesk.oncall.schedule import on_call
-from tests.conftest import chicago, make_incident
+from tests.conftest import chicago, make_incident, make_service
 
 
 def test_handoff_happens_monday_at_ten_local():
@@ -27,6 +27,54 @@ def test_shift_table_keeps_ten_oclock_across_daylight_saving():
     assert table[0].ends_at == table[1].starts_at
 
 
-def test_handoff_note_lists_open_incidents_of_the_rotation():
-    note = handoff_note("amer", chicago(2026, 10, 12, 10, 0), [make_incident(), make_incident(key="INC-4822", status="resolved")])
-    assert "INC-4821" in note and "INC-4822" not in note
+def test_handoff_note_says_when_there_are_no_open_incidents():
+    note = handoff_note("amer", chicago(2026, 10, 12, 10, 0), [])
+
+    assert note == "Handoff amer - Mon 12 Oct 10:00 CDT\nNo open incidents."
+
+
+def test_handoff_note_lists_open_incidents_by_priority_then_open_time():
+    incidents = [
+        make_incident(key="INC-4821", priority="P2", opened_at=chicago(2026, 10, 12, 16)),
+        make_incident(key="INC-4822", priority="P1", opened_at=chicago(2026, 10, 12, 16)),
+        make_incident(key="INC-4823", priority="P2", opened_at=chicago(2026, 10, 12, 14)),
+        make_incident(key="INC-4824", status="resolved"),
+        make_incident(key="INC-4825", service=make_service(rotation="apac")),
+    ]
+    note = handoff_note("amer", chicago(2026, 10, 12, 10, 0), incidents)
+
+    assert note.splitlines() == [
+        "Handoff amer - Mon 12 Oct 10:00 CDT",
+        "- INC-4822 P1 Login fails for some customers (open since Mon 16:00)",
+        "- INC-4823 P2 Login fails for some customers (open since Mon 14:00)",
+        "- INC-4821 P2 Login fails for some customers (open since Mon 16:00)",
+    ]
+
+
+def test_handoff_note_uses_rotation_timezone_across_daylight_saving():
+    scenarios = [
+        (
+            chicago(2026, 10, 24, 12, 30),
+            chicago(2026, 10, 24, 8, 15),
+            "Handoff emea - Sat 24 Oct 18:30 WEST",
+            "open since Sat 14:15",
+        ),
+        (
+            chicago(2026, 10, 26, 12, 30),
+            chicago(2026, 10, 26, 8, 15),
+            "Handoff emea - Mon 26 Oct 17:30 WET",
+            "open since Mon 13:15",
+        ),
+    ]
+
+    for at, opened_at, heading, local_opened_at in scenarios:
+        note = handoff_note(
+            "emea",
+            at,
+            [make_incident(service=make_service(rotation="emea"), opened_at=opened_at)],
+        )
+
+        assert note.splitlines() == [
+            heading,
+            f"- INC-4821 P2 Login fails for some customers ({local_opened_at})",
+        ]
