@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
-
-import pytz
+from zoneinfo import ZoneInfo
 
 from incidentdesk.exporters.csv_export import incidents_csv
 from incidentdesk.models import TimelineEvent
@@ -26,9 +25,9 @@ def test_outputs_preserve_local_and_utc_times_at_fall_transition():
 
 
 def test_mttr_uses_elapsed_time_across_fall_transition():
-    tz = pytz.timezone("America/Chicago")
-    opened = tz.localize(datetime(2026, 11, 1, 1, 50), is_dst=True)
-    closed = tz.localize(datetime(2026, 11, 1, 1, 10), is_dst=False)
+    tz = ZoneInfo("America/Chicago")
+    opened = datetime(2026, 11, 1, 1, 50, tzinfo=tz, fold=0)
+    closed = datetime(2026, 11, 1, 1, 10, tzinfo=tz, fold=1)
     incident = make_incident(opened_at=opened, acknowledged_at=closed, resolved_at=closed)
     assert mttr_by_service([incident], opened) == {
         "login-service": {"mtta_minutes": 20.0, "mttr_minutes": 20.0}

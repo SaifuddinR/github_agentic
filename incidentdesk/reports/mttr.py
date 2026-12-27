@@ -1,9 +1,7 @@
 """Mean time to acknowledge and to resolve, per service."""
 
 from collections import defaultdict
-from datetime import datetime, timedelta
-
-import pytz
+from datetime import datetime, timedelta, timezone
 
 from incidentdesk.models import Incident
 
@@ -13,15 +11,16 @@ def _mean(values: list[timedelta]) -> float | None:
 
 
 def mttr_by_service(incidents: list[Incident], since: datetime) -> dict[str, dict]:
-    since = since.astimezone(pytz.utc)
+    since = since.astimezone(timezone.utc)
     ack, res = defaultdict(list), defaultdict(list)
     for incident in incidents:
-        if incident.opened_at < since:
+        opened = incident.opened_at.astimezone(timezone.utc)
+        if opened < since:
             continue
         slug = incident.service.slug
         if incident.acknowledged_at:
-            ack[slug].append(incident.acknowledged_at - incident.opened_at)
+            ack[slug].append(incident.acknowledged_at.astimezone(timezone.utc) - opened)
         if incident.resolved_at:
-            res[slug].append(incident.resolved_at - incident.opened_at - timedelta(seconds=incident.waiting_seconds))
+            res[slug].append(incident.resolved_at.astimezone(timezone.utc) - opened - timedelta(seconds=incident.waiting_seconds))
     slugs = sorted(set(ack) | set(res))
     return {s: {"mtta_minutes": _mean(ack[s]), "mttr_minutes": _mean(res[s])} for s in slugs}
