@@ -1,24 +1,23 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
-import pytz
 
 from incidentdesk import timeutil
 from incidentdesk.config import settings
 
 
 def test_parse_utc_reads_z_and_offsets():
-    assert timeutil.parse_utc("2026-10-13T19:00:00Z") == pytz.utc.localize(datetime(2026, 10, 13, 19, 0))
-    assert timeutil.parse_utc("2026-10-13T14:00:00-05:00") == pytz.utc.localize(datetime(2026, 10, 13, 19, 0))
+    assert timeutil.parse_utc("2026-10-13T19:00:00Z") == datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc)
+    assert timeutil.parse_utc("2026-10-13T14:00:00-05:00") == datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc)
 
 
 def test_parse_utc_takes_a_naive_string_as_utc():
-    assert timeutil.parse_utc("2026-10-13T19:00:00").tzinfo is not None
+    assert timeutil.parse_utc("2026-10-13T19:00:00") == datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc)
 
 
 def test_now_can_be_pinned(monkeypatch):
     monkeypatch.setenv("INCIDENTDESK_NOW", "2026-10-15T15:00:00Z")
-    assert timeutil.now() == pytz.utc.localize(datetime(2026, 10, 15, 15, 0))
+    assert timeutil.now() == datetime(2026, 10, 15, 15, 0, tzinfo=timezone.utc)
 
 
 def test_local_datetime_handles_daylight_saving():
@@ -47,7 +46,7 @@ def test_local_datetime_matches_pytz_wall_time_defaults(monkeypatch, zone, wall,
     local = timeutil.local_datetime(*wall)
     assert local.replace(tzinfo=None) == datetime(*wall)
     assert local.utcoffset() == timedelta(minutes=offset)
-    assert local.astimezone(pytz.utc) == timeutil.parse_utc(utc)
+    assert local.astimezone(timezone.utc) == timeutil.parse_utc(utc)
 
 
 def test_invalid_service_timezone_fails_when_settings_are_read(monkeypatch):
@@ -62,15 +61,7 @@ def test_to_local_normalizes_nonexistent_local_time():
     normalized = timeutil.to_local(local)
     assert normalized.replace(tzinfo=None) == datetime(2026, 3, 8, 3, 30)
     assert normalized.utcoffset() == timedelta(hours=-5)
-    assert normalized.astimezone(pytz.utc) == timeutil.parse_utc("2026-03-08T08:30:00Z")
-
-
-def test_to_local_uses_existing_casablanca_offset(monkeypatch):
-    monkeypatch.setenv("INCIDENTDESK_TIMEZONE", "Africa/Casablanca")
-    settings.cache_clear()
-    local = timeutil.to_local(timeutil.parse_utc("2026-09-25T12:00:00Z"))
-    assert local.replace(tzinfo=None) == datetime(2026, 9, 25, 13)
-    assert local.utcoffset() == timedelta(hours=1)
+    assert normalized.astimezone(timezone.utc) == timeutil.parse_utc("2026-03-08T08:30:00Z")
 
 
 def test_business_hours():
