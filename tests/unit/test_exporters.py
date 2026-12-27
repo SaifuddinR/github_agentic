@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from incidentdesk.exporters.csv_export import incidents_csv
 from incidentdesk.models import TimelineEvent
 from incidentdesk.notify.chat import event_message, opened_message
@@ -32,3 +34,12 @@ def test_mttr_uses_elapsed_time_across_fall_transition():
     assert mttr_by_service([incident], opened) == {
         "login-service": {"mtta_minutes": 20.0, "mttr_minutes": 20.0}
     }
+
+
+@pytest.mark.parametrize("field", ["opened_at", "acknowledged_at", "resolved_at"])
+def test_mttr_rejects_naive_incident_timestamps(field):
+    aware = datetime(2026, 10, 13, 19, tzinfo=timezone.utc)
+    incident = make_incident(opened_at=aware, acknowledged_at=aware, resolved_at=aware)
+    setattr(incident, field, aware.replace(tzinfo=None))
+    with pytest.raises(TypeError):
+        mttr_by_service([incident], aware)
