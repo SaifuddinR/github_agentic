@@ -7,3 +7,7 @@ The session-one migration is blocked because the installed system timezone data 
 ## 24: Proceed with the standard-library timezone database
 
 Supersedes the blocking decision above for this migration: session one proceeds using `zoneinfo` and the host's IANA timezone data, as requested. Timezone-rule updates can therefore change conversions independently of application code; pytz's bundled database will not be replicated. Wall-time tests retain the pre-migration expected choices for the selected Chicago, Dublin, and Lord Howe transitions.
+
+## 24: Separate wall-clock schedules from elapsed-time arithmetic
+
+Session two reconstructs recurring handoffs and digest times from local calendar values so they remain at the configured wall-clock hour. Elapsed durations, report boundaries, and ordering are calculated or compared in UTC because `ZoneInfo` datetimes sharing one zone can compare or subtract by wall time across a DST fold. The spring maintenance window retains its baseline two-hour elapsed duration by advancing its start instant in UTC.
