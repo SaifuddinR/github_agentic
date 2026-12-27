@@ -1,6 +1,5 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
-import pytz
 import pytest
 
 from incidentdesk.reports.daily import daily_report, day_bounds
@@ -12,16 +11,16 @@ from tests.conftest import chicago, make_incident
 def test_a_local_day_is_25_hours_when_clocks_go_back():
     start, end = day_bounds(date(2026, 11, 1))
     assert end - start == timedelta(hours=25)
-    assert start.tzinfo == pytz.utc
+    assert start.tzinfo == timezone.utc
 
 
 @pytest.mark.parametrize(
     "day,start_utc,end_utc,duration",
     [
-        (date(2026, 3, 8), datetime(2026, 3, 8, 6, tzinfo=pytz.utc),
-         datetime(2026, 3, 9, 5, tzinfo=pytz.utc), timedelta(hours=23)),
-        (date(2026, 11, 1), datetime(2026, 11, 1, 5, tzinfo=pytz.utc),
-         datetime(2026, 11, 2, 6, tzinfo=pytz.utc), timedelta(hours=25)),
+        (date(2026, 3, 8), datetime(2026, 3, 8, 6, tzinfo=timezone.utc),
+         datetime(2026, 3, 9, 5, tzinfo=timezone.utc), timedelta(hours=23)),
+        (date(2026, 11, 1), datetime(2026, 11, 1, 5, tzinfo=timezone.utc),
+         datetime(2026, 11, 2, 6, tzinfo=timezone.utc), timedelta(hours=25)),
     ],
 )
 def test_day_report_bounds_and_membership_across_dst(day, start_utc, end_utc, duration):

@@ -1,6 +1,6 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-import pytz
 import pytest
 
 from incidentdesk.maintenance.windows import in_maintenance, weekly_window
@@ -28,22 +28,21 @@ def test_inside_the_weekly_window():
     ],
 )
 def test_weekly_window_preserves_transition_instants_and_membership(day, start_utc, end_utc, middle_utc):
-    tz = pytz.timezone("America/Chicago")
-    start, end = weekly_window(tz.localize(day))
-    utc = pytz.utc
-    expected_start = utc.localize(datetime.fromisoformat(start_utc.replace("Z", "+00:00")).replace(tzinfo=None))
-    expected_end = utc.localize(datetime.fromisoformat(end_utc.replace("Z", "+00:00")).replace(tzinfo=None))
-    middle = datetime.fromisoformat(middle_utc.replace("Z", "+00:00")).astimezone(utc)
-    assert start.astimezone(utc) == expected_start
-    assert end.astimezone(utc) == expected_end
-    assert end.astimezone(utc) - start.astimezone(utc) == timedelta(hours=2)
+    tz = ZoneInfo("America/Chicago")
+    start, end = weekly_window(day.replace(tzinfo=tz))
+    expected_start = datetime.fromisoformat(start_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
+    expected_end = datetime.fromisoformat(end_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
+    middle = datetime.fromisoformat(middle_utc.replace("Z", "+00:00")).astimezone(timezone.utc)
+    assert start.astimezone(timezone.utc) == expected_start
+    assert end.astimezone(timezone.utc) == expected_end
+    assert end.astimezone(timezone.utc) - start.astimezone(timezone.utc) == timedelta(hours=2)
     assert in_maintenance(1, expected_start, [])
     assert in_maintenance(1, middle, [])
     assert not in_maintenance(1, expected_end, [])
 
 
 def test_one_off_window_applies_only_to_its_service():
-    window = MaintenanceWindow(service_id=2, starts_at=pytz.utc.localize(datetime(2026, 10, 13, 19, 0)),
-                               ends_at=pytz.utc.localize(datetime(2026, 10, 13, 20, 0)), reason="Database upgrade")
+    window = MaintenanceWindow(service_id=2, starts_at=datetime(2026, 10, 13, 19, tzinfo=timezone.utc),
+                               ends_at=datetime(2026, 10, 13, 20, tzinfo=timezone.utc), reason="Database upgrade")
     assert in_maintenance(2, chicago(2026, 10, 13, 14, 30), [window])
     assert not in_maintenance(1, chicago(2026, 10, 13, 14, 30), [window])

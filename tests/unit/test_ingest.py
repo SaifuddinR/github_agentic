@@ -1,7 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from email.message import Message
 
-import pytz
 import pytest
 
 from incidentdesk.ingest.dedupe import dedupe
@@ -15,7 +14,7 @@ PAYLOAD = {"labels": {"service": "checkout-api"}, "summary": " Checkout API: err
 def test_monitoring_alert_becomes_a_draft():
     draft = from_monitoring(PAYLOAD)
     assert draft.severity == "major" and draft.title == "Checkout API: error rate above 5%"
-    assert draft.opened_at == pytz.utc.localize(datetime(2026, 10, 14, 19, 0))
+    assert draft.opened_at == datetime(2026, 10, 14, 19, 0, tzinfo=timezone.utc)
 
 
 def test_email_time_uses_the_customer_time_zone():
@@ -26,15 +25,15 @@ def test_email_time_uses_the_customer_time_zone():
     msg["Message-ID"] = "<m1@example>"
     draft = from_email(msg, "login-service")
     assert draft.title == "Login is down" and draft.severity == "critical"
-    assert draft.opened_at == pytz.utc.localize(datetime(2026, 10, 14, 22, 30))
+    assert draft.opened_at == datetime(2026, 10, 14, 22, 30, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize(
     "zone,wall,expected",
     [
-        ("America/Chicago", "2026-03-08 02:30", datetime(2026, 3, 8, 8, 30, tzinfo=pytz.utc)),
-        ("America/Chicago", "2026-11-01 01:30", datetime(2026, 11, 1, 7, 30, tzinfo=pytz.utc)),
-        ("Europe/Dublin", "2026-10-25 01:30", datetime(2026, 10, 25, 0, 30, tzinfo=pytz.utc)),
+        ("America/Chicago", "2026-03-08 02:30", datetime(2026, 3, 8, 8, 30, tzinfo=timezone.utc)),
+        ("America/Chicago", "2026-11-01 01:30", datetime(2026, 11, 1, 7, 30, tzinfo=timezone.utc)),
+        ("Europe/Dublin", "2026-10-25 01:30", datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc)),
     ],
 )
 def test_email_wall_time_matches_pytz_transition_choice(zone, wall, expected):
