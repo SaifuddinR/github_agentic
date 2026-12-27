@@ -4,6 +4,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 
 ## Unreleased
 
+- Failed CI runs without an associated pull request no longer start an explanation job that cannot post a comment.
 - Time zone conversions now follow the host's IANA timezone data.
 - Customer-facing incidents now receive one priority level higher at any hour.
 - Critical customer-facing incidents during maintenance now receive priority P2.
