@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
 from email.message import Message
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from incidentdesk.ingest.dedupe import dedupe
 from incidentdesk.ingest.email_parser import from_email, reported_at
-from incidentdesk.ingest.webhook import from_monitoring
+from incidentdesk.ingest.webhook import Draft, from_monitoring
 
 PAYLOAD = {"labels": {"service": "checkout-api"}, "summary": " Checkout API: error rate above 5% ", "severity": "high",
            "fired_at": 1792004400, "fingerprint": "a1b2"}
@@ -49,3 +50,14 @@ def test_repeated_alert_within_ten_minutes_is_a_duplicate():
     later = from_monitoring({**PAYLOAD, "fired_at": PAYLOAD["fired_at"] + 3600})
     kept, duplicates = dedupe([later, again, first])
     assert kept == [first, later] and duplicates == [again]
+
+
+def test_dedupe_uses_elapsed_time_across_a_fall_back_fold():
+    chicago = ZoneInfo("America/Chicago")
+    first = Draft("checkout-api", "same alert", "major", datetime(2026, 11, 1, 1, 55, tzinfo=chicago, fold=0),
+                  "monitoring", "fold")
+    later = Draft("checkout-api", "same alert", "major", datetime(2026, 11, 1, 1, 15, tzinfo=chicago, fold=1),
+                  "monitoring", "fold")
+    kept, duplicates = dedupe([later, first])
+    assert kept == [first, later]
+    assert duplicates == []

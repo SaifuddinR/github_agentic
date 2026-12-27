@@ -1,8 +1,7 @@
 """On-call rotations. Each rotation hands over every Monday at 10:00 in its own time zone."""
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
-from datetime import timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 

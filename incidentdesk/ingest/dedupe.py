@@ -1,8 +1,7 @@
 """The same alert often fires several times. Drafts for one service with the same fingerprint, or the same title,
 within ten minutes of the first one are duplicates."""
 
-from datetime import timedelta
-from datetime import timezone
+from datetime import timedelta, timezone
 
 from incidentdesk.ingest.webhook import Draft
 
