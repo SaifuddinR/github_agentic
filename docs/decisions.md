@@ -18,4 +18,4 @@ Daily report boundaries are UTC-aware, while SQLite can return `DateTime(timezon
 
 ## 24: Use UTC instants for response and resolution durations
 
-Session three converts incident timestamps to UTC before calculating MTTA and MTTR. This preserves elapsed durations across repeated local hours, consistent with the earlier decision to separate wall-clock schedules from elapsed-time arithmetic. The pytz dependency and doctor check are removed after the remaining imports are migrated.
+Session three converts incident timestamps to UTC before calculating MTTA and MTTR. This preserves elapsed durations across repeated local hours, consistent with the earlier decision to separate wall-clock schedules from elapsed-time arithmetic. Naive incident timestamps remain rejected rather than being silently interpreted in the host timezone. The pytz dependency and doctor check are removed after the remaining imports are migrated.
