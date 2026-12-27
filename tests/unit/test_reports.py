@@ -40,6 +40,11 @@ def test_daily_report_counts_by_local_day():
     assert report["opened"] == 1 and report["by_priority"] == {"P2": 1}
 
 
+def test_daily_report_treats_naive_database_timestamps_as_utc():
+    incident = make_incident(opened_at=datetime(2026, 3, 8, 6, 0))
+    assert daily_report([incident], date(2026, 3, 8))["opened"] == 1
+
+
 def test_weekly_report_runs_monday_to_sunday():
     report = weekly_report([make_incident(opened_at=chicago(2026, 10, 18, 22, 0))], date(2026, 10, 14))
     assert report["week"] == "2026-10-12..2026-10-18" and report["opened"] == 1
