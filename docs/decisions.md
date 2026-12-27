@@ -15,3 +15,7 @@ Session two reconstructs recurring handoffs and digest times from local calendar
 ## 24: Interpret naive database report timestamps as UTC
 
 Daily report boundaries are UTC-aware, while SQLite can return `DateTime(timezone=True)` values without `tzinfo`. Treat naive incident timestamps as UTC during report filtering, consistent with the repository's UTC storage convention, instead of failing an aware/naive comparison.
+
+## 24: Use UTC instants for response and resolution durations
+
+Session three converts incident timestamps to UTC before calculating MTTA and MTTR. This preserves elapsed durations across repeated local hours, consistent with the earlier decision to separate wall-clock schedules from elapsed-time arithmetic. The pytz dependency and doctor check are removed after the remaining imports are migrated.
