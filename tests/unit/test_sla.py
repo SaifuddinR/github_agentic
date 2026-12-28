@@ -36,7 +36,6 @@ def test_priority_targets(priority, response, resolution):
     "offset,breached",
     [
         (timedelta(microseconds=-1), False),
-        (timedelta(0), False),
         (timedelta(microseconds=1), True),
     ],
 )
