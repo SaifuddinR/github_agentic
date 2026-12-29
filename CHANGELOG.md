@@ -4,6 +4,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 
 ## Unreleased
 
+- Mobile teams have a reference for incident and alert subscription API requests and responses.
 - Mobile clients can create and list alert subscriptions by engineer.
 - Existing databases can add the subscriptions table without seeding or resetting data.
 - Mobile incident details now include an oldest-first event timeline.
