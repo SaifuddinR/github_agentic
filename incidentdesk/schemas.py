@@ -60,6 +60,10 @@ class TimelineEventOut(BaseModel):
     note: str
 
 
+class MobileIncidentDetail(MobileIncidentItem):
+    timeline: list[TimelineEventOut]
+
+
 class SlaOut(BaseModel):
     response_due: datetime
     resolution_due: datetime

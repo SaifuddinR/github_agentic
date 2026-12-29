@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from incidentdesk.models import Incident, Service
+from incidentdesk.models import Incident, Service, TimelineEvent
 
 pytestmark = pytest.mark.db
 
@@ -61,6 +61,113 @@ def test_list_returns_mobile_item_fields_and_utc_timestamp(client, db, login):
         }],
         "next_page": None,
     }
+
+
+def test_detail_returns_mobile_incident_fields_and_timeline(client, db, login):
+    incident = Incident(
+        key="INC-4821",
+        title="Login fails for some customers",
+        service=login,
+        severity="major",
+        priority="P1",
+        status="acknowledged",
+        opened_at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+    )
+    db.add(incident)
+    db.flush()
+    db.add(TimelineEvent(
+        incident=incident,
+        at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+        kind="opened",
+        note="",
+    ))
+    db.commit()
+
+    response = client.get("/mobile/v1/incidents/INC-4821")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "key": "INC-4821",
+        "title": "Login fails for some customers",
+        "service": "login-service",
+        "priority": "P1",
+        "status": "acknowledged",
+        "opened_at": "2026-10-13T19:00:00Z",
+        "timeline": [{
+            "at": "2026-10-13T19:00:00Z",
+            "kind": "opened",
+            "note": "",
+        }],
+    }
+
+
+def test_detail_returns_empty_timeline(client, db, login):
+    db.add(Incident(
+        key="INC-4821",
+        title="Login fails for some customers",
+        service=login,
+        severity="major",
+        priority="P1",
+        status="open",
+        opened_at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+    ))
+    db.commit()
+
+    response = client.get("/mobile/v1/incidents/INC-4821")
+
+    assert response.status_code == 200
+    assert response.json()["timeline"] == []
+
+
+def test_detail_orders_timeline_oldest_first(client, db, login):
+    incident = Incident(
+        key="INC-4821",
+        title="Login fails for some customers",
+        service=login,
+        severity="major",
+        priority="P1",
+        status="acknowledged",
+        opened_at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+    )
+    db.add(incident)
+    db.flush()
+    db.add_all([
+        TimelineEvent(
+            incident=incident,
+            at=datetime(2026, 10, 13, 19, 10, tzinfo=timezone.utc),
+            kind="acknowledged",
+            note="On-call responding",
+        ),
+        TimelineEvent(
+            incident=incident,
+            at=datetime(2026, 10, 13, 19, 0, tzinfo=timezone.utc),
+            kind="opened",
+            note="",
+        ),
+        TimelineEvent(
+            incident=incident,
+            at=datetime(2026, 10, 13, 19, 5, tzinfo=timezone.utc),
+            kind="note",
+            note="Investigating",
+        ),
+    ])
+    db.commit()
+
+    response = client.get("/mobile/v1/incidents/INC-4821")
+
+    assert response.status_code == 200
+    assert response.json()["timeline"] == [
+        {"at": "2026-10-13T19:00:00Z", "kind": "opened", "note": ""},
+        {"at": "2026-10-13T19:05:00Z", "kind": "note", "note": "Investigating"},
+        {"at": "2026-10-13T19:10:00Z", "kind": "acknowledged", "note": "On-call responding"},
+    ]
+
+
+def test_detail_returns_exact_not_found_response(client):
+    response = client.get("/mobile/v1/incidents/INC-404")
+
+    assert response.status_code == 404
+    assert response.json() == {"error": "not_found"}
 
 
 @pytest.mark.parametrize("count", [0, 1, 20, 21, 40, 41])
