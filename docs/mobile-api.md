@@ -13,7 +13,8 @@ acknowledged and waiting incidents can be included. Results are ordered by
 
 Each item contains the incident `key`, `title`, service slug (`service`),
 `priority`, `status`, and UTC timestamp (`opened_at`). `next_page` is the next
-page number when more results exist, or `null` on the last page.
+page number when more results exist, or `null` on the last page. A successful
+response has status `200`.
 
 The example from #41 shows one item from the first page when there are more
 results; the other 19 items on that page are omitted:
