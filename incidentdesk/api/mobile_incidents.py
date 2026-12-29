@@ -5,13 +5,14 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 from pydantic import BeforeValidator, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from incidentdesk.db import get_session
 from incidentdesk.models import Incident
-from incidentdesk.schemas import MobileIncidentItem, MobileIncidentPage
+from incidentdesk.schemas import MobileIncidentDetail, MobileIncidentItem, MobileIncidentPage, TimelineEventOut
 
 router = APIRouter(prefix="/mobile/v1/incidents", tags=["mobile incidents"])
 _PAGE_SIZE = 20
@@ -69,4 +70,24 @@ def list_mobile_incidents(
     return MobileIncidentPage(
         items=[_to_item(incident) for incident in incidents[:_PAGE_SIZE]],
         next_page=page + 1 if has_next_page else None,
+    )
+
+
+@router.get("/{key}", response_model=MobileIncidentDetail)
+def get_mobile_incident(key: str, session: Session = Depends(get_session)):
+    incident = session.scalar(
+        select(Incident)
+        .options(joinedload(Incident.service), selectinload(Incident.events))
+        .where(Incident.key == key)
+    )
+    if incident is None:
+        return JSONResponse(status_code=404, content={"error": "not_found"})
+
+    item = _to_item(incident)
+    return MobileIncidentDetail(
+        **item.model_dump(),
+        timeline=[
+            TimelineEventOut(at=_utc(event.at), kind=event.kind, note=event.note)
+            for event in sorted(incident.events, key=lambda event: _utc(event.at))
+        ],
     )
