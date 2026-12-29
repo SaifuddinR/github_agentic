@@ -13,6 +13,7 @@ def test_explain_job_requires_an_associated_pull_request():
     assert {part.strip() for part in condition.split("&&")} == {
         "github.event.workflow_run.conclusion == 'failure'",
         "github.event.workflow_run.head_repository.full_name == github.repository",
-        "github.event.workflow_run.pull_requests[0].number",
+        "fromJSON(toJSON(github.event.workflow_run.pull_requests))[0].number",
     }
-    assert "PR: ${{ github.event.workflow_run.pull_requests[0].number }}" in workflow
+    assert """PR=$(jq -r '.workflow_run.pull_requests[0].number' "$GITHUB_EVENT_PATH")""" in workflow
+    assert 'gh pr comment "$PR" --body-file explanation.md' in workflow
