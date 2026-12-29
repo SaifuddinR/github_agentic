@@ -7,10 +7,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BeforeValidator, Field
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from incidentdesk.db import get_session
-from incidentdesk.models import Incident, Service
+from incidentdesk.models import Incident
 from incidentdesk.schemas import MobileIncidentItem, MobileIncidentPage
 
 router = APIRouter(prefix="/mobile/v1/incidents", tags=["mobile incidents"])
@@ -27,7 +27,9 @@ def _parse_page(value: object) -> int:
     raise ValueError("page must be an integer")
 
 
-PageNumber = Annotated[int, BeforeValidator(_parse_page), Field(ge=1, strict=True)]
+PageNumber = Annotated[
+    int, BeforeValidator(_parse_page), Field(ge=1, strict=True, json_schema_extra={"minimum": 1})
+]
 
 
 def _utc(value: datetime) -> datetime:
@@ -56,7 +58,7 @@ def list_mobile_incidents(
 
     query = (
         select(Incident)
-        .join(Service)
+        .options(joinedload(Incident.service))
         .where(Incident.status != "resolved")
         .order_by(Incident.opened_at.desc(), Incident.id.desc())
         .limit(_PAGE_SIZE + 1)
