@@ -12,6 +12,10 @@ incidentdesk seed && incidentdesk serve     # http://127.0.0.1:8000/docs
 pytest
 ```
 
+Before serving the mobile subscription API against an existing database, run
+`incidentdesk create-subscription-table`. It creates the subscriptions table if
+needed without seeding demo data or resetting existing tables.
+
 The rules the code follows are in `docs/`; how we work is in `CONTRIBUTING.md`.
 
 ## For learners
