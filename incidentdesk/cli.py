@@ -19,6 +19,13 @@ def cmd_seed(args) -> None:
     print(json.dumps(seed(reset=args.reset)))
 
 
+def cmd_create_subscription_table(args) -> None:
+    from incidentdesk.db import engine
+    from incidentdesk.models import Subscription
+
+    Subscription.__table__.create(engine(), checkfirst=True)
+
+
 def cmd_sla(args) -> None:
     from sqlalchemy import select
 
@@ -58,6 +65,12 @@ def build_parser() -> argparse.ArgumentParser:
     seed = sub.add_parser("seed", help="load the demo data into the database")
     seed.add_argument("--reset", action="store_true", help="drop every table first")
     seed.set_defaults(func=cmd_seed)
+
+    create_subscription_table = sub.add_parser(
+        "create-subscription-table",
+        help="create the subscriptions table without changing existing data",
+    )
+    create_subscription_table.set_defaults(func=cmd_create_subscription_table)
 
     sla = sub.add_parser("sla", help="print SLA breaches of open incidents")
     sla.set_defaults(func=cmd_sla)

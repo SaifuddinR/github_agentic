@@ -5,6 +5,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 ## Unreleased
 
 - Mobile clients can create and list alert subscriptions by engineer.
+- Existing databases can add the subscriptions table without seeding or resetting data.
 - Mobile incident details now include an oldest-first event timeline.
 - The mobile API lists unresolved incidents in newest-first pages of 20.
 - Failed CI runs without an associated pull request no longer start an explanation job that cannot post a comment.
