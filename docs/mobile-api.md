@@ -8,7 +8,7 @@ The mobile API is available under `/mobile/v1` and returns JSON.
 
 The optional `page` query parameter is a positive integer, defaulting to `1`.
 Each page contains up to 20 incidents. Resolved incidents are excluded, but
-acknowledged and waiting incidents can be included. Results are ordered by
+open, acknowledged, and waiting incidents can be included. Results are ordered by
 `opened_at` descending, then incident ID descending for equal timestamps.
 
 Each item contains the incident `key`, `title`, service slug (`service`),
