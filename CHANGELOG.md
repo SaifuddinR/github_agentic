@@ -4,6 +4,7 @@ What changed for the people who use IncidentDesk: on-call engineers, support and
 
 ## Unreleased
 
+- The mobile API lists unresolved incidents in newest-first pages of 20.
 - Failed CI runs without an associated pull request no longer start an explanation job that cannot post a comment.
 - Time zone conversions now follow the host's IANA timezone data.
 - Customer-facing incidents now receive one priority level higher at any hour.
