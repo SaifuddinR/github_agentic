@@ -6,6 +6,19 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 Severity = Literal["critical", "major", "minor", "cosmetic"]
+Priority = Literal["P1", "P2", "P3", "P4"]
+
+
+class SubscriptionIn(BaseModel):
+    engineer: str
+    services: list[str]
+    min_priority: Priority
+
+
+class SubscriptionOut(SubscriptionIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
 
 
 class ServiceOut(BaseModel):
