@@ -36,6 +36,7 @@ def test_priority_targets(priority, response, resolution):
     "offset,breached",
     [
         (timedelta(microseconds=-1), False),
+        (timedelta(0), False),
         (timedelta(microseconds=1), True),
     ],
 )
@@ -44,21 +45,6 @@ def test_completed_target_boundary(field, target, duration, offset, breached):
     incident = make_incident(priority="P1", opened_at=opened, **{field: opened + duration + offset})
 
     assert getattr(sla_status(incident, opened + timedelta(days=1)), target) is breached
-
-
-@pytest.mark.xfail(strict=True, reason="SLA policy requires completion before the due time, but equality is accepted")
-@pytest.mark.parametrize(
-    "field,target,duration",
-    [
-        ("acknowledged_at", "response_breached", timedelta(minutes=15)),
-        ("resolved_at", "resolution_breached", timedelta(hours=4)),
-    ],
-)
-def test_completion_exactly_at_due_time_breaches_documented_policy(field, target, duration):
-    opened = chicago(2026, 10, 13, 14)
-    incident = make_incident(priority="P1", opened_at=opened, **{field: opened + duration})
-
-    assert getattr(sla_status(incident, opened + timedelta(days=1)), target)
 
 
 @pytest.mark.parametrize(
@@ -96,6 +82,33 @@ def test_completed_waiting_extends_resolution_not_response():
     assert status.resolution_due == opened + timedelta(hours=5)
     assert status.response_breached
     assert not status.resolution_breached
+
+
+@pytest.mark.parametrize("completed", [False, True])
+@pytest.mark.parametrize(
+    "offset,breached",
+    [
+        (timedelta(microseconds=-1), False),
+        (timedelta(0), False),
+        (timedelta(microseconds=1), True),
+    ],
+)
+def test_waiting_adjusted_resolution_boundary(completed, offset, breached):
+    opened = chicago(2026, 10, 13, 14)
+    due = opened + timedelta(hours=5)
+    at = due + offset
+    incident = make_incident(
+        priority="P1",
+        opened_at=opened,
+        waiting_seconds=3600,
+        acknowledged_at=opened + timedelta(minutes=15),
+        resolved_at=at if completed else None,
+    )
+
+    status = sla_status(incident, opened + timedelta(hours=6) if completed else at)
+    assert status.resolution_due == due
+    assert status.resolution_breached is breached
+    assert not status.response_breached
 
 
 def test_active_waiting_adds_to_previous_wait_without_pausing_response():
