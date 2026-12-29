@@ -1,8 +1,11 @@
 """Mobile incident list endpoint."""
 
+import re
 from datetime import datetime, timezone
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
+from pydantic import BeforeValidator, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +16,18 @@ from incidentdesk.schemas import MobileIncidentItem, MobileIncidentPage
 router = APIRouter(prefix="/mobile/v1/incidents", tags=["mobile incidents"])
 _PAGE_SIZE = 20
 _MAX_OFFSET = 2**63 - 1
+_PAGE_PATTERN = re.compile(r"[0-9]+")
+
+
+def _parse_page(value: object) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str) and _PAGE_PATTERN.fullmatch(value):
+        return int(value)
+    raise ValueError("page must be an integer")
+
+
+PageNumber = Annotated[int, BeforeValidator(_parse_page), Field(ge=1, strict=True)]
 
 
 def _utc(value: datetime) -> datetime:
@@ -32,7 +47,7 @@ def _to_item(incident: Incident) -> MobileIncidentItem:
 
 @router.get("", response_model=MobileIncidentPage)
 def list_mobile_incidents(
-    page: int = Query(1, ge=1),
+    page: PageNumber = 1,
     session: Session = Depends(get_session),
 ) -> MobileIncidentPage:
     offset = (page - 1) * _PAGE_SIZE

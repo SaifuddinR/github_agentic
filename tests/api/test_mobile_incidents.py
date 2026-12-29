@@ -122,7 +122,7 @@ def test_excludes_resolved_and_orders_by_opened_at_then_id(client, db, login):
     assert second_page["next_page"] is None
 
 
-@pytest.mark.parametrize("page", ["0", "-1", "not-an-integer", ""])
+@pytest.mark.parametrize("page", ["0", "-1", "1.0", "1e2", "not-an-integer", ""])
 def test_invalid_page_returns_422(client, page):
     response = client.get("/mobile/v1/incidents", params={"page": page})
     assert response.status_code == 422
