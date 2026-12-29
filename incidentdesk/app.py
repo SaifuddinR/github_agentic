@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 
 from incidentdesk import __version__
-from incidentdesk.api import incidents, mobile_incidents, postmortems, services, timeline
+from incidentdesk.api import incidents, mobile_incidents, postmortems, services, subscriptions, timeline
 
 
 def create_app() -> FastAPI:
@@ -11,6 +11,7 @@ def create_app() -> FastAPI:
     app.include_router(services.router)
     app.include_router(incidents.router)
     app.include_router(mobile_incidents.router)
+    app.include_router(subscriptions.router)
     app.include_router(timeline.router)
     app.include_router(postmortems.router)
     return app
