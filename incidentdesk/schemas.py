@@ -38,6 +38,20 @@ class IncidentOut(BaseModel):
     resolved_at: datetime | None
 
 
+class MobileIncidentItem(BaseModel):
+    key: str
+    title: str
+    service: str
+    priority: str
+    status: str
+    opened_at: datetime
+
+
+class MobileIncidentPage(BaseModel):
+    items: list[MobileIncidentItem]
+    next_page: int | None
+
+
 class TimelineEventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
