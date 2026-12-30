@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: production
+  group: prod
   cancel-in-progress: false
 
 jobs:
